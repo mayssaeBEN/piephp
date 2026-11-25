@@ -83,6 +83,10 @@ class Router
             $path = '/';
         }
 
+        if ($path === '/index.php') {
+            $path = '/';
+        }
+
         $path = '/' . trim($path, '/');
 
         return $path === '/' ? '/' : rtrim($path, '/');

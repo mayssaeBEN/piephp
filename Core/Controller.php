@@ -6,6 +6,13 @@ namespace Core;
 
 class Controller
 {
+    protected Request $request;
+
+    public function __construct()
+    {
+        $this->request = new Request();
+    }
+
     protected function render(string $view, array $scope = []): void
     {
         $controller = str_replace('Controller', '', get_class($this));
