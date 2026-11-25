@@ -2,12 +2,12 @@ Options -Indexes
 RewriteEngine On
 
 # Les fichiers internes du framework ne sont jamais accessibles directement.
-RewriteRule ^(?:Core|src|\.git)(?:/|$) - [F,L,NC]
-RewriteRule ^(?:piephp-project_FR\.pdf|project\.pdf)$ - [F,L,NC]
+RewriteRule ^(?:Core|src|\.git|\.env)(?:/|$) - [F,L,NC]
+RewriteRule ^.*\.pdf$ - [F,L,NC]
 
 # Les seuls fichiers publics servis directement sont ceux de webroot,
 # le point d'entrée et le fichier robots.txt.
-RewriteRule ^webroot/ - [L]
+RewriteRule ^webroot/.+ - [L]
 RewriteRule ^robots\.txt$ - [L]
 RewriteRule ^index\.php$ - [L]
 
