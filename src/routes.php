@@ -28,3 +28,8 @@ Router::connect('/user/show', [
     'controller' => 'UserController',
     'action' => 'show',
 ]);
+
+Router::connect('/user/logout', [
+    'controller' => 'UserController',
+    'action' => 'logout',
+]);

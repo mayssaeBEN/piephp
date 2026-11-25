@@ -8,8 +8,8 @@ en cours de développement dans le cadre du sujet PiePHP.
 - PHP 8.0 ou plus récent
 - Apache avec `mod_rewrite` activé
 - L'autorisation `AllowOverride All` pour le dossier du projet
-- MySQL ou MariaDB pour les fonctionnalités utilisateur à venir
-- L'extension PHP `pdo_mysql` pour la connexion à MySQL/MariaDB
+- MySQL ou MariaDB
+- Les extensions PHP `pdo` et `pdo_mysql`
 
 ## Installation et lancement avec Apache
 
@@ -30,26 +30,39 @@ Le serveur PHP intégré (`php -S`) peut servir les pages PHP, mais il ne lit pa
 `.htaccess`. Utilisez Apache pour vérifier les règles de réécriture et de
 protection du projet.
 
-## Base de données
+## Configuration de la base de données
 
-La connexion PDO et le modèle utilisateur ne sont pas encore intégrés. Vous
-pouvez préparer la base MySQL/MariaDB avec ces commandes :
+Importez le schéma avec le client MySQL :
 
 ```sql
-CREATE DATABASE piephp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
-USE piephp;
-
-CREATE TABLE users (
-    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL
-);
+SOURCE database/schema.sql;
 ```
 
-Quand `UserModel` sera ajouté, configurez-y l'hôte, le nom de la base, le nom
-d'utilisateur et le mot de passe PDO adaptés à votre machine. Ne poussez pas de
-mot de passe personnel sur GitHub.
+Le modèle lit les paramètres PDO depuis ces variables d'environnement :
+
+| Variable | Valeur par défaut |
+| --- | --- |
+| `PIEPHP_DB_HOST` | `127.0.0.1` |
+| `PIEPHP_DB_NAME` | `piephp` |
+| `PIEPHP_DB_USER` | `root` |
+| `PIEPHP_DB_PASSWORD` | vide |
+
+Configurez-les dans l'environnement d'Apache ou dans votre configuration
+locale. Avec Apache, vous pouvez les définir dans le bloc `VirtualHost` du
+site avec des directives `SetEnv`, par exemple :
+
+```apache
+SetEnv PIEPHP_DB_HOST 127.0.0.1
+SetEnv PIEPHP_DB_NAME piephp
+SetEnv PIEPHP_DB_USER root
+SetEnv PIEPHP_DB_PASSWORD votre_mot_de_passe_local
+```
+
+Gardez cette configuration locale hors du dépôt. Ne poussez pas de mot de
+passe personnel sur GitHub.
+
+Le modèle `Model\UserModel` utilise PDO et des requêtes préparées. Les mots de
+passe sont hachés avec `password_hash()` avant l'enregistrement.
 
 ## Routes prévues
 
@@ -60,10 +73,12 @@ mot de passe personnel sur GitHub.
 | `/user/register` | `UserController::registerAction()` |
 | `/user/login` | `UserController::loginAction()` |
 | `/user/show` | `UserController::showAction()` |
+| `/user/logout` | `UserController::logoutAction()` (POST) |
 
-Les routes utilisateur sont déclarées dans `src/routes.php`. Le contrôleur et
-les actions utilisateur doivent être ajoutés par la suite ; jusque-là, ces
-adresses renverront une page 404.
+Les routes utilisateur sont déclarées dans `src/routes.php`. L'inscription,
+la connexion et la déconnexion nécessitent une base configurée et le schéma
+importé. L'inscription et la connexion utilisent un jeton CSRF ; la page du
+compte n'est accessible qu'après connexion.
 
 ## Structure actuelle
 

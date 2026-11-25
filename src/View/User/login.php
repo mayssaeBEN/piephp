@@ -4,6 +4,7 @@
         <p><?= $this->request->escape($message) ?></p>
     <?php endif; ?>
     <form action="<?= BASE_URI ?>/user/login" method="post">
+        <input type="hidden" name="csrf_token" value="<?= $this->request->escape($csrfToken) ?>">
         <div>
             <label for="email">Adresse e-mail</label>
             <input id="email" name="email" type="email" required>
