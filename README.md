@@ -3,6 +3,11 @@
 PiePHP est un petit framework PHP organisé autour du modèle MVC. Le projet est
 en cours de développement dans le cadre du sujet PiePHP.
 
+## Présentations du projet
+
+- [Présentation PiePHP — 1](https://gamma.app/docs/i7adfwu08rsc716?agent=2026-11-26T18-35-10-031Z_080073e6-cab0-4d9a-a5e8-d347374f1972#card-ny2b671u70m7m43)
+- [Présentation PiePHP — 2](https://gamma.app/docs/jgq4r24p9zvzjii?agent=2026-11-26T18-32-15-726Z_3883fc42-57ec-4b66-a166-acbb9e31626e#card-bjj78n7z0p7thz7)
+
 ## Prérequis
 
 - PHP 8.0 ou plus récent
