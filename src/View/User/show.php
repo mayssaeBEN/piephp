@@ -1,8 +1,8 @@
 <main>
     <h1>Mon compte</h1>
-    <?php if ($message !== null): ?>
+    <?php if ($message !== null) : ?>
         <p role="alert"><?= $this->request->escape($message) ?></p>
-    <?php else: ?>
+    <?php else : ?>
         <p>Connecté avec l’adresse <?= $this->request->escape($email) ?>.</p>
         <p><a href="<?= BASE_URI ?>/user/edit">Modifier mon adresse e-mail</a></p>
 

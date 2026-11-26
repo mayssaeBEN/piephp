@@ -1,6 +1,6 @@
 <main>
     <h1>Modifier mon adresse e-mail</h1>
-    <?php if ($message !== null): ?>
+    <?php if ($message !== null) : ?>
         <p role="alert"><?= $this->request->escape($message) ?></p>
     <?php endif; ?>
 

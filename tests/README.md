@@ -60,3 +60,16 @@ variante privée de ses espaces ou de son antislash est refusée.
 
 Le lancement sous un sous-dossier et sur le Mac de Mayssae reste à vérifier
 séparément. Un résultat positif n’est pas une garantie d’absence de tout défaut.
+
+## Contrôle de style
+
+Le contrôle PHP_CodeSniffer 4.0.4, standard PSR-12, a été effectué sur le modèle,
+le contrôleur, les vues utilisateur et les tests.
+
+Les vues, le modèle et les tests passent ce contrôle. Un écart reste dans le
+contrôleur global `UserController` : son absence de namespace doit être résolue
+avec les conventions de routage, d’autoload et de rendu du framework.
+Le contrôle complet du périmètre n’est donc pas déclaré conforme à 100 %.
+
+Les fonctions des tests sont dans `support/user-account-helpers.php` ;
+`user-account.php` reste le point d’entrée à exécuter.

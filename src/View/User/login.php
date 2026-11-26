@@ -1,6 +1,6 @@
 <main>
     <h1>Connexion</h1>
-    <?php if ($message !== null): ?>
+    <?php if ($message !== null) : ?>
         <p><?= $this->request->escape($message) ?></p>
     <?php endif; ?>
     <form action="<?= BASE_URI ?>/user/login" method="post">

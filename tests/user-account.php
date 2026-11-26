@@ -8,89 +8,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require dirname(__DIR__) . '/Core/autoload.php';
-
-function check(bool $condition, string $label, array &$checks): void
-{
-    if (!$condition) {
-        throw new RuntimeException($label);
-    }
-
-    $checks[] = ['check' => $label, 'passed' => true];
-}
-
-function browser(): CurlHandle
-{
-    $client = curl_init();
-    if ($client === false) {
-        throw new RuntimeException('Impossible de créer le client HTTP.');
-    }
-
-    curl_setopt_array($client, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HEADER => true,
-        CURLOPT_FOLLOWLOCATION => false,
-        CURLOPT_CONNECTTIMEOUT => 3,
-        CURLOPT_TIMEOUT => 10,
-        CURLOPT_COOKIEFILE => '',
-        CURLOPT_PROXY => '',
-    ]);
-
-    return $client;
-}
-
-function request(
-    CurlHandle $client,
-    string $baseUrl,
-    string $method,
-    string $path,
-    array $fields = []
-): array {
-    curl_setopt($client, CURLOPT_POSTFIELDS, null);
-    curl_setopt($client, CURLOPT_HTTPGET, true);
-    curl_setopt($client, CURLOPT_CUSTOMREQUEST, $method);
-    curl_setopt($client, CURLOPT_URL, $baseUrl . $path);
-
-    if ($method === 'POST') {
-        curl_setopt($client, CURLOPT_POST, true);
-        curl_setopt($client, CURLOPT_POSTFIELDS, http_build_query($fields));
-    }
-
-    $response = curl_exec($client);
-    if ($response === false) {
-        throw new RuntimeException('Requête HTTP impossible : ' . curl_error($client));
-    }
-
-    $headers = substr($response, 0, (int) curl_getinfo($client, CURLINFO_HEADER_SIZE));
-    preg_match('/^Location:\s*(.+)$/mi', $headers, $location);
-
-    return [
-        'status' => (int) curl_getinfo($client, CURLINFO_RESPONSE_CODE),
-        'headers' => $headers,
-        'location' => isset($location[1]) ? trim($location[1]) : null,
-        'body' => substr($response, strlen($headers)),
-    ];
-}
-
-function csrf(array $response): string
-{
-    if (!preg_match('/name="csrf_token"\s+value="([^"]+)"/', $response['body'], $match)) {
-        throw new RuntimeException('Jeton CSRF absent du formulaire.');
-    }
-
-    return html_entity_decode($match[1], ENT_QUOTES, 'UTF-8');
-}
-
-function sessionId(CurlHandle $client): ?string
-{
-    foreach (curl_getinfo($client, CURLINFO_COOKIELIST) as $cookie) {
-        $parts = explode("\t", $cookie);
-        if (($parts[5] ?? '') === 'PHPSESSID') {
-            return $parts[6] ?? null;
-        }
-    }
-
-    return null;
-}
+require __DIR__ . '/support/user-account-helpers.php';
 
 $checks = [];
 $users = null;
@@ -165,7 +83,11 @@ try {
     check($input->getPostRaw('password') === $passwordA, 'Request conserve exactement le mot de passe brut', $checks);
     check($input->getPostRaw() === $rawFields, 'Request conserve tous les POST originaux', $checks);
     check($input->getPostRaw('absent') === null, 'Champ POST brut absent retourne null', $checks);
-    check($input->getPost('email') === 'demo@example.test', 'getPost reste compatible pour les données nettoyées', $checks);
+    check(
+        $input->getPost('email') === 'demo@example.test',
+        'getPost reste compatible pour les données nettoyées',
+        $checks
+    );
 
     $guest = browser();
     $a = browser();
@@ -175,9 +97,17 @@ try {
     $response = request($guest, $baseUrl, 'GET', '/');
     check($response['status'] === 200, 'Accueil accessible', $checks);
     $response = request($guest, $baseUrl, 'GET', '/user/show');
-    check($response['status'] === 302 && $response['location'] === '/user/login', 'Profil protégé sans session', $checks);
+    check(
+        $response['status'] === 302 && $response['location'] === '/user/login',
+        'Profil protégé sans session',
+        $checks
+    );
     $response = request($guest, $baseUrl, 'GET', '/user/edit');
-    check($response['status'] === 302 && $response['location'] === '/user/login', 'Édition protégée sans session', $checks);
+    check(
+        $response['status'] === 302 && $response['location'] === '/user/login',
+        'Édition protégée sans session',
+        $checks
+    );
     $response = request($guest, $baseUrl, 'POST', '/user/delete', ['confirm_delete' => '1']);
     check($response['status'] === 302, 'Suppression protégée sans session', $checks);
 
@@ -192,13 +122,21 @@ try {
         'email' => $emailA,
         'password' => $passwordA,
     ]);
-    check($response['status'] === 403 && $users->findByEmail($emailA) === null, 'Inscription refusée sans CSRF', $checks);
+    check(
+        $response['status'] === 403 && $users->findByEmail($emailA) === null,
+        'Inscription refusée sans CSRF',
+        $checks
+    );
     $response = request($a, $baseUrl, 'POST', '/user/register', [
         'email' => 'invalide',
         'password' => $passwordA,
         'csrf_token' => $token,
     ]);
-    check(str_contains($response['body'], 'Entre une adresse e-mail valide.'), 'Email invalide refusé à l’inscription', $checks);
+    check(
+        str_contains($response['body'], 'Entre une adresse e-mail valide.'),
+        'Email invalide refusé à l’inscription',
+        $checks
+    );
     $response = request($a, $baseUrl, 'POST', '/user/register', [
         'email' => $emailA,
         'password' => 'abc',
@@ -238,7 +176,11 @@ try {
         'password' => $passwordA,
         'csrf_token' => $token,
     ]);
-    check($response['status'] === 302 && $response['location'] === '/user/show', 'Inscription redirige vers le compte', $checks);
+    check(
+        $response['status'] === 302 && $response['location'] === '/user/show',
+        'Inscription redirige vers le compte',
+        $checks
+    );
     $accountA = $users->findByEmail($emailA);
     check($accountA !== null, 'Compte inscrit présent dans MySQL', $checks);
     check(
@@ -265,7 +207,11 @@ try {
         'csrf_token' => $tokenB,
     ]);
     $accountB = $users->findByEmail($emailB);
-    check($response['status'] === 302 && $accountB !== null, 'Deuxième compte fictif disponible pour les tests d’isolation', $checks);
+    check(
+        $response['status'] === 302 && $accountB !== null,
+        'Deuxième compte fictif disponible pour les tests d’isolation',
+        $checks
+    );
 
     $response = request($guest, $baseUrl, 'GET', '/user/register');
     $response = request($guest, $baseUrl, 'POST', '/user/register', [
@@ -273,13 +219,25 @@ try {
         'password' => $passwordB,
         'csrf_token' => csrf($response),
     ]);
-    check(str_contains($response['body'], 'possède déjà un compte'), 'Inscription avec email déjà utilisé refusée', $checks);
+    check(
+        str_contains($response['body'], 'possède déjà un compte'),
+        'Inscription avec email déjà utilisé refusée',
+        $checks
+    );
 
     $response = request($a, $baseUrl, 'GET', '/user/edit');
-    check($response['status'] === 200 && str_contains($response['body'], $emailA), 'Édition préremplie depuis le compte', $checks);
+    check(
+        $response['status'] === 200 && str_contains($response['body'], $emailA),
+        'Édition préremplie depuis le compte',
+        $checks
+    );
     $editToken = csrf($response);
     $response = request($a, $baseUrl, 'POST', '/user/edit', ['email' => $newEmailA]);
-    check($response['status'] === 403 && $users->read((int) $accountA['id'])['email'] === $emailA, 'Édition refusée sans CSRF', $checks);
+    check(
+        $response['status'] === 403 && $users->read((int) $accountA['id'])['email'] === $emailA,
+        'Édition refusée sans CSRF',
+        $checks
+    );
     $response = request($a, $baseUrl, 'POST', '/user/edit', [
         'email' => '<script>alert(1)</script>',
         'csrf_token' => $editToken,
@@ -296,7 +254,11 @@ try {
         'csrf_token' => $editToken,
     ]);
     check($response['status'] === 409, 'Email déjà utilisé refusé à la modification', $checks);
-    check($users->read((int) $accountA['id'])['email'] === $emailA, 'Échec de modification conserve le compte initial', $checks);
+    check(
+        $users->read((int) $accountA['id'])['email'] === $emailA,
+        'Échec de modification conserve le compte initial',
+        $checks
+    );
 
     $response = request($a, $baseUrl, 'POST', '/user/edit', [
         'email' => '  ' . strtoupper($newEmailA) . '  ',
@@ -304,13 +266,25 @@ try {
         'id' => $accountB['id'],
         'user_id' => $accountB['id'],
     ]);
-    check($response['status'] === 303 && $response['location'] === '/user/show', 'Modification réussie suivie d’une redirection GET', $checks);
+    check(
+        $response['status'] === 303 && $response['location'] === '/user/show',
+        'Modification réussie suivie d’une redirection GET',
+        $checks
+    );
     $changedA = $users->read((int) $accountA['id']);
     check($changedA['email'] === $newEmailA, 'Seul le compte de la session reçoit le nouvel email normalisé', $checks);
-    check($users->read((int) $accountB['id'])['email'] === $emailB, 'Identifiant falsifié ne modifie pas le compte B', $checks);
+    check(
+        $users->read((int) $accountB['id'])['email'] === $emailB,
+        'Identifiant falsifié ne modifie pas le compte B',
+        $checks
+    );
     check($changedA['password'] === $accountA['password'], 'Modification email ne change pas le hash', $checks);
     $response = request($a, $baseUrl, 'GET', '/user/show');
-    check($response['status'] === 200 && str_contains($response['body'], $newEmailA), 'Profil affiche le nouvel email', $checks);
+    check(
+        $response['status'] === 200 && str_contains($response['body'], $newEmailA),
+        'Profil affiche le nouvel email',
+        $checks
+    );
     check(!str_contains($response['body'], $changedA['password']), 'Profil ne divulgue pas le hash', $checks);
     $profileToken = csrf($response);
 
@@ -321,7 +295,11 @@ try {
     $response = request($a, $baseUrl, 'GET', '/user/show');
     check($response['status'] === 200, 'Refus de déconnexion conserve la session', $checks);
     $response = request($a, $baseUrl, 'POST', '/user/logout', ['csrf_token' => $profileToken]);
-    check($response['status'] === 302 && $response['location'] === '/user/login', 'Déconnexion valide redirige vers la connexion', $checks);
+    check(
+        $response['status'] === 302 && $response['location'] === '/user/login',
+        'Déconnexion valide redirige vers la connexion',
+        $checks
+    );
     $response = request($a, $baseUrl, 'GET', '/user/show');
     check($response['status'] === 302, 'Profil inaccessible après déconnexion', $checks);
 
@@ -338,7 +316,11 @@ try {
         'password' => $passwordA,
         'csrf_token' => $loginToken,
     ]);
-    check(str_contains($response['body'], 'mot de passe incorrect'), 'Ancien email inutilisable pour se reconnecter', $checks);
+    check(
+        str_contains($response['body'], 'mot de passe incorrect'),
+        'Ancien email inutilisable pour se reconnecter',
+        $checks
+    );
     $response = request($a, $baseUrl, 'POST', '/user/login', [
         'email' => $newEmailA,
         'password' => 'Mauvais-mot-de-passe9!',
@@ -350,19 +332,31 @@ try {
         'password' => trim($passwordA),
         'csrf_token' => $loginToken,
     ]);
-    check(str_contains($response['body'], 'mot de passe incorrect'), 'Retirer les espaces du mot de passe change les identifiants', $checks);
+    check(
+        str_contains($response['body'], 'mot de passe incorrect'),
+        'Retirer les espaces du mot de passe change les identifiants',
+        $checks
+    );
     $response = request($a, $baseUrl, 'POST', '/user/login', [
         'email' => $newEmailA,
         'password' => stripslashes($passwordA),
         'csrf_token' => $loginToken,
     ]);
-    check(str_contains($response['body'], 'mot de passe incorrect'), 'Retirer un antislash du mot de passe change les identifiants', $checks);
+    check(
+        str_contains($response['body'], 'mot de passe incorrect'),
+        'Retirer un antislash du mot de passe change les identifiants',
+        $checks
+    );
     $response = request($a, $baseUrl, 'POST', '/user/login', [
         'email' => $newEmailA,
         'password' => $passwordA,
         'csrf_token' => $loginToken,
     ]);
-    check($response['status'] === 302 && $response['location'] === '/user/show', 'Connexion avec nouvel email réussie', $checks);
+    check(
+        $response['status'] === 302 && $response['location'] === '/user/show',
+        'Connexion avec nouvel email réussie',
+        $checks
+    );
     check(
         $sessionBeforeLogin !== null && sessionId($a) !== $sessionBeforeLogin,
         'Identifiant de session renouvelé à la connexion',
@@ -392,7 +386,11 @@ try {
         'id' => $accountB['id'],
         'user_id' => $accountB['id'],
     ]);
-    check($response['status'] === 303 && $response['location'] === '/user/login', 'Suppression valide redirige vers la connexion', $checks);
+    check(
+        $response['status'] === 303 && $response['location'] === '/user/login',
+        'Suppression valide redirige vers la connexion',
+        $checks
+    );
     check($users->read((int) $accountA['id']) === null, 'Compte A réellement supprimé', $checks);
     check($users->read((int) $accountB['id']) !== null, 'Identifiant falsifié ne supprime pas le compte B', $checks);
     $response = request($a, $baseUrl, 'GET', '/user/show');
@@ -401,12 +399,20 @@ try {
     check($response['status'] === 302, 'Autre session du compte supprimé invalidée à la consultation', $checks);
 
     $response = request($b, $baseUrl, 'GET', '/user/show');
-    check($response['status'] === 200 && str_contains($response['body'], $emailB), 'Compte B reste utilisable', $checks);
+    check(
+        $response['status'] === 200 && str_contains($response['body'], $emailB),
+        'Compte B reste utilisable',
+        $checks
+    );
     $response = request($b, $baseUrl, 'POST', '/user/delete', [
         'csrf_token' => csrf($response),
         'confirm_delete' => '1',
     ]);
-    check($response['status'] === 303 && $users->read((int) $accountB['id']) === null, 'Compte B fictif supprimé par son propre formulaire', $checks);
+    check(
+        $response['status'] === 303 && $users->read((int) $accountB['id']) === null,
+        'Compte B fictif supprimé par son propre formulaire',
+        $checks
+    );
 } catch (Throwable $error) {
     $failure = $error->getMessage();
 } finally {
