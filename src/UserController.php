@@ -23,7 +23,7 @@ class UserController extends Core\Controller
                 $message = 'Le formulaire a expiré. Recharge la page puis réessaie.';
             } else {
                 $email = $this->request->getPost('email');
-                $password = $this->request->getPost('password');
+                $password = $this->request->getPostRaw('password');
 
                 if (!is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     $message = 'Entre une adresse e-mail valide.';
@@ -63,7 +63,7 @@ class UserController extends Core\Controller
                 $message = 'Le formulaire a expiré. Recharge la page puis réessaie.';
             } else {
                 $email = $this->request->getPost('email');
-                $password = $this->request->getPost('password');
+                $password = $this->request->getPostRaw('password');
 
                 if (!is_string($email) || !is_string($password)) {
                     $message = 'Adresse e-mail ou mot de passe incorrect.';

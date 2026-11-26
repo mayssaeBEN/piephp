@@ -10,10 +10,13 @@ class Request
 
     private array $post;
 
+    private array $rawPost;
+
     public function __construct(?array $get = null, ?array $post = null)
     {
         $this->get = $this->clean($get ?? $_GET);
-        $this->post = $this->clean($post ?? $_POST);
+        $this->rawPost = $post ?? $_POST;
+        $this->post = $this->clean($this->rawPost);
     }
 
     public function getGet(?string $key = null): mixed
@@ -32,6 +35,15 @@ class Request
         }
 
         return $this->post[$key] ?? null;
+    }
+
+    public function getPostRaw(?string $key = null): mixed
+    {
+        if ($key === null) {
+            return $this->rawPost;
+        }
+
+        return $this->rawPost[$key] ?? null;
     }
 
     public function escape(string $value): string
