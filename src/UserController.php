@@ -29,6 +29,8 @@ class UserController extends Core\Controller
                     $message = 'Entre une adresse e-mail valide.';
                 } elseif (!is_string($password) || strlen($password) < 8) {
                     $message = 'Le mot de passe doit contenir au moins 8 caractères.';
+                } elseif (strlen($password) > 72 || str_contains($password, "\0")) {
+                    $message = 'Le mot de passe ne doit pas dépasser 72 octets ni contenir de caractère nul.';
                 } else {
                     try {
                         $users = new UserModel();
@@ -65,7 +67,12 @@ class UserController extends Core\Controller
                 $email = $this->request->getPost('email');
                 $password = $this->request->getPostRaw('password');
 
-                if (!is_string($email) || !is_string($password)) {
+                if (
+                    !is_string($email)
+                    || !is_string($password)
+                    || strlen($password) > 72
+                    || str_contains($password, "\0")
+                ) {
                     $message = 'Adresse e-mail ou mot de passe incorrect.';
                 } else {
                     try {
@@ -92,19 +99,125 @@ class UserController extends Core\Controller
 
     public function showAction(): void
     {
-        if (!isset($_SESSION['user_id'])) {
-            $this->redirect('/user/login');
+        $userId = $this->requireUserId();
+        $message = null;
+        $email = null;
+
+        try {
+            $user = $this->readCurrentUser(new UserModel(), $userId);
+            $email = $user['email'];
+            $_SESSION['user_email'] = $email;
+        } catch (\PDOException $exception) {
+            http_response_code(503);
+            $message = 'Le compte est temporairement indisponible. Réessaie plus tard.';
         }
 
         $this->render('show', [
-            'email' => (string) ($_SESSION['user_email'] ?? ''),
+            'email' => $email,
+            'message' => $message,
             'csrfToken' => $this->csrfToken(),
         ]);
+    }
+
+    public function editAction(): void
+    {
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        if (!in_array($method, ['GET', 'POST'], true)) {
+            header('Allow: GET, POST');
+            http_response_code(405);
+            echo 'Méthode non autorisée';
+            return;
+        }
+
+        $userId = $this->requireUserId();
+        $message = null;
+        $email = (string) ($_SESSION['user_email'] ?? '');
+
+        try {
+            $users = new UserModel();
+            $user = $this->readCurrentUser($users, $userId);
+            $email = $user['email'];
+
+            if ($method === 'POST') {
+                if (!$this->hasValidCsrfToken()) {
+                    http_response_code(403);
+                    $message = 'Le formulaire a expiré. Recharge la page puis réessaie.';
+                } else {
+                    $submittedEmail = $this->request->getPost('email');
+                    $email = is_string($submittedEmail) ? strtolower(trim($submittedEmail)) : '';
+
+                    if (strlen($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        http_response_code(422);
+                        $message = 'Entre une adresse e-mail valide.';
+                    } elseif (!$users->update($userId, ['email' => $email])) {
+                        http_response_code(503);
+                        $message = 'Modification impossible. Réessaie plus tard.';
+                    } else {
+                        $_SESSION['user_email'] = $email;
+                        $this->redirect('/user/show', 303);
+                    }
+                }
+            }
+        } catch (\PDOException $exception) {
+            $duplicateEmail = $exception->getCode() === '23000';
+            http_response_code($duplicateEmail ? 409 : 503);
+            $message = $duplicateEmail
+                ? 'Cette adresse e-mail possède déjà un compte.'
+                : 'Le compte est temporairement indisponible. Réessaie plus tard.';
+        }
+
+        $this->render('edit', [
+            'email' => $email,
+            'message' => $message,
+            'csrfToken' => $this->csrfToken(),
+        ]);
+    }
+
+    public function deleteAction(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            header('Allow: POST');
+            http_response_code(405);
+            echo 'Méthode non autorisée';
+            return;
+        }
+
+        $userId = $this->requireUserId();
+        if (!$this->hasValidCsrfToken()) {
+            http_response_code(403);
+            echo 'Formulaire invalide';
+            return;
+        }
+
+        if ($this->request->getPost('confirm_delete') !== '1') {
+            http_response_code(422);
+            echo 'Confirme la suppression de ton compte.';
+            return;
+        }
+
+        try {
+            $users = new UserModel();
+            $this->readCurrentUser($users, $userId);
+
+            if (!$users->delete($userId)) {
+                http_response_code(503);
+                echo 'Suppression impossible. Réessaie plus tard.';
+                return;
+            }
+        } catch (\PDOException $exception) {
+            http_response_code(503);
+            echo 'Suppression impossible. Réessaie plus tard.';
+            return;
+        }
+
+        $this->clearUserSession();
+        $this->redirect('/user/login', 303);
     }
 
     public function logoutAction(): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            header('Allow: POST');
             http_response_code(405);
             echo 'Méthode non autorisée';
             return;
@@ -116,6 +229,39 @@ class UserController extends Core\Controller
             return;
         }
 
+        $this->clearUserSession();
+        $this->redirect('/user/login');
+    }
+
+    private function requireUserId(): int
+    {
+        $userId = filter_var(
+            $_SESSION['user_id'] ?? null,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+
+        if ($userId === false) {
+            $this->clearUserSession();
+            $this->redirect('/user/login');
+        }
+
+        return $userId;
+    }
+
+    private function readCurrentUser(UserModel $users, int $userId): array
+    {
+        $user = $users->read($userId);
+        if ($user === null) {
+            $this->clearUserSession();
+            $this->redirect('/user/login');
+        }
+
+        return $user;
+    }
+
+    private function clearUserSession(): void
+    {
         $_SESSION = [];
         $cookie = session_get_cookie_params();
         setcookie(session_name(), '', [
@@ -126,8 +272,10 @@ class UserController extends Core\Controller
             'httponly' => $cookie['httponly'],
             'samesite' => $cookie['samesite'] ?? 'Lax',
         ]);
-        session_destroy();
-        $this->redirect('/user/login');
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
     }
 
     private function csrfToken(): string
@@ -156,9 +304,9 @@ class UserController extends Core\Controller
         $_SESSION['user_email'] = $email;
     }
 
-    private function redirect(string $path): void
+    private function redirect(string $path, int $status = 302): void
     {
-        header('Location: ' . BASE_URI . $path);
+        header('Location: ' . BASE_URI . $path, true, $status);
         exit;
     }
 }
