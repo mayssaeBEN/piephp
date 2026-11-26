@@ -15,7 +15,8 @@ class Controller
 
     protected function render(string $view, array $scope = []): void
     {
-        $controller = str_replace('Controller', '', get_class($this));
+        $controller = (new \ReflectionClass($this))->getShortName();
+        $controller = str_replace('Controller', '', $controller);
         $viewPath = dirname(__DIR__) . '/src/View/' . $controller . '/' . $view . '.php';
 
         if (!is_file($viewPath)) {

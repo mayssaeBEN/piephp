@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
-class AppController extends Core\Controller
+namespace Controller;
+
+use Core\Controller as BaseController;
+
+class AppController extends BaseController
 {
     public function indexAction(): void
     {

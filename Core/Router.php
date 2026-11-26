@@ -95,14 +95,18 @@ class Router
     private static function controllerClass(string $controller): string
     {
         $controller = trim($controller);
-        if ($controller === '') {
-            return 'AppController';
+        if ($controller === '' || strtolower($controller) === 'app') {
+            return 'Controller\\AppController';
         }
 
-        if (str_ends_with($controller, 'Controller')) {
+        if (str_contains($controller, '\\')) {
             return $controller;
         }
 
-        return ucfirst($controller) . 'Controller';
+        $controllerName = str_ends_with($controller, 'Controller')
+            ? $controller
+            : ucfirst($controller) . 'Controller';
+
+        return 'Controller\\' . $controllerName;
     }
 }

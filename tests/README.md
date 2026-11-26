@@ -58,18 +58,17 @@ antislashs. Les tests vérifient que `Request::getPostRaw()` les préserve,
 que l’inscription et la connexion les utilisent exactement, et qu’une
 variante privée de ses espaces ou de son antislash est refusée.
 
-Le lancement sous un sous-dossier et sur le Mac de Mayssae reste à vérifier
-séparément. Un résultat positif n’est pas une garantie d’absence de tout défaut.
+Ce script vérifie le parcours complet lorsque l’application est à la racine de
+l'hôte HTTP. Les routes et les ressources publiques ont aussi été vérifiées
+manuellement avec un préfixe `/piephp/`; le parcours complet sous sous-dossier
+n'est pas encore couvert par le script.
 
 ## Contrôle de style
 
 Le contrôle PHP_CodeSniffer 4.0.4, standard PSR-12, a été effectué sur le modèle,
-le contrôleur, les vues utilisateur et les tests.
-
-Les vues, le modèle et les tests passent ce contrôle. Un écart reste dans le
-contrôleur global `UserController` : son absence de namespace doit être résolue
-avec les conventions de routage, d’autoload et de rendu du framework.
-Le contrôle complet du périmètre n’est donc pas déclaré conforme à 100 %.
+les contrôleurs, les vues utilisateur et les tests. Les contrôleurs sont dans le
+namespace `Controller` et le dossier `src/Controller/`, conformément à
+l'autoload du projet.
 
 Les fonctions des tests sont dans `support/user-account-helpers.php` ;
 `user-account.php` reste le point d’entrée à exécuter.

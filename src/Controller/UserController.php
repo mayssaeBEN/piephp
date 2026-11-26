@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+namespace Controller;
+
+use Core\Controller as BaseController;
 use Model\UserModel;
 
-class UserController extends Core\Controller
+class UserController extends BaseController
 {
     public function indexAction(): void
     {

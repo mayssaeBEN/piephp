@@ -64,27 +64,41 @@ passe personnel sur GitHub.
 Le modèle `Model\UserModel` utilise PDO et des requêtes préparées. Les mots de
 passe sont hachés avec `password_hash()` avant l'enregistrement.
 
-## Routes prévues
+## Routes de l'application
 
 | URL | Contrôleur et action attendus |
 | --- | --- |
-| `/` | `AppController::indexAction()` |
-| `/user` | `UserController::indexAction()` |
-| `/user/register` | `UserController::registerAction()` |
-| `/user/login` | `UserController::loginAction()` |
-| `/user/show` | `UserController::showAction()` |
-| `/user/logout` | `UserController::logoutAction()` (POST) |
+| `/` | `Controller\AppController::indexAction()` |
+| `/user` | `Controller\UserController::indexAction()` |
+| `/user/register` | `Controller\UserController::registerAction()` |
+| `/user/login` | `Controller\UserController::loginAction()` |
+| `/user/show` | `Controller\UserController::showAction()` |
+| `/user/edit` | `Controller\UserController::editAction()` |
+| `/user/delete` | `Controller\UserController::deleteAction()` (POST) |
+| `/user/logout` | `Controller\UserController::logoutAction()` (POST) |
 
 Les routes utilisateur sont déclarées dans `src/routes.php`. L'inscription,
 la connexion et la déconnexion nécessitent une base configurée et le schéma
 importé. L'inscription et la connexion utilisent un jeton CSRF ; la page du
 compte n'est accessible qu'après connexion.
 
+## Fichiers publics
+
+- `webroot/assets/` contient le symbole PiePHP et un schéma MVC en SVG.
+- `webroot/css/reset.css` réinitialise les styles de navigateur ; `site.css`
+  apporte les styles des pages.
+- `webroot/js/jquery-4.1.0.min.js` contient jQuery 4.1.0 en version minifiée.
+- `webroot/js/README.md` précise l'origine et la licence de jQuery.
+
 ## Structure actuelle
 
 ```text
-Core/       Classes principales du framework
-src/        Contrôleurs, routes et vues de l'application
-webroot/    Fichiers publics (CSS, JavaScript, images), à créer
-index.php   Point d'entrée de l'application
+Core/             Classes principales du framework
+src/              Code de l'application
+  Controller/     Contrôleurs
+  Model/          Modèles
+  View/           Vues
+  routes.php      Définition des routes
+webroot/          Fichiers publics (CSS, JavaScript et images)
+index.php         Point d'entrée de l'application
 ```

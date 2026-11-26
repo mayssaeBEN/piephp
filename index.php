@@ -2,10 +2,7 @@
 
 declare(strict_types=1);
 
-define(
-    'BASE_URI',
-    str_replace('\\', '/', substr(__DIR__, strlen($_SERVER['DOCUMENT_ROOT'] ?? '')))
-);
+require_once __DIR__ . '/Core/config.php';
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_set_cookie_params([

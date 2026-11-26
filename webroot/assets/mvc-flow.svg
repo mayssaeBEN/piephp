@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 190" role="img" aria-labelledby="title description">
+  <title id="title">Le parcours MVC</title>
+  <desc id="description">La requête passe du contrôleur au modèle ou à la vue.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect x="20" y="48" width="180" height="92" rx="18" fill="#eaf1ff"/>
+  <rect x="270" y="48" width="180" height="92" rx="18" fill="#e7f8f3"/>
+  <rect x="520" y="48" width="180" height="92" rx="18" fill="#fff4db"/>
+  <path d="M205 94h55M455 94h55" stroke="#64748b" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="110" y="88" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#1746a2">Contrôleur</text>
+  <text x="110" y="116" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#475569">coordonne</text>
+  <text x="360" y="88" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#08795c">Modèle</text>
+  <text x="360" y="116" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#475569">données MySQL</text>
+  <text x="610" y="88" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#946200">Vue</text>
+  <text x="610" y="116" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#475569">affiche la page</text>
+</svg>
