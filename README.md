@@ -81,7 +81,9 @@ Les routes utilisateur sont déclarées dans `src/routes.php`. L'inscription,
 la connexion et la déconnexion nécessitent une base configurée et le schéma
 importé. L'inscription et la connexion utilisent un jeton CSRF ; la page du
 compte n'est accessible qu'après connexion.
-
+## Presentation
+https://gamma.app/docs/i7adfwu08rsc716?agent=2026-11-26T18-35-10-031Z_080073e6-cab0-4d9a-a5e8-d347374f1972#card-ny2b671u70m7m43
+https://gamma.app/docs/PiePHP-comprendre-un-mini-framework-PHP-jgq4r24p9zvzjii?agent=2026-11-26T18-32-15-726Z_3883fc42-57ec-4b66-a166-acbb9e31626e&mode=present#card-bjj78n7z0p7thz7
 ## Fichiers publics
 
 - `webroot/assets/` contient le symbole PiePHP et un schéma MVC en SVG.
